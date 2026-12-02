@@ -48,19 +48,36 @@ COPY --chown=bew:bew zshrc /home/bew/.zshrc
 ENV LANG=en_US.UTF-8
 USER bew
 
-FROM appbase AS production
+FROM helsinki.azurecr.io/ubi9/python-312-gdal AS production
 
 ENV DJANGO_DISABLE_CONFIG_FILES=1 \
-    UV_PROJECT_ENVIRONMENT=/opt/venv
+    DJANGO_SETTINGS_MODULE=ltj.settings \
+    MEDIA_ROOT=/srv/app/media \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    SERVE_STATIC_FILES=1 \
+    STATIC_ROOT=/srv/app/static \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_NO_CACHE=1 \
+    UV_PROJECT_ENVIRONMENT=/opt/app-root \
+    UV_PYTHON_DOWNLOADS=never
 ENV PATH="${UV_PROJECT_ENVIRONMENT}/bin:${PATH}"
 WORKDIR /app
 
+USER root
+COPY --from=uv /uv /usr/local/bin/
+COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/ltj-entrypoint
 COPY pyproject.toml uv.lock ./
-RUN uv sync --locked --no-dev --group prod
+RUN dnf install -y gettext \
+    && dnf clean all \
+    && uv sync --locked --no-dev --group prod
 COPY . .
 RUN SECRET_KEY=collectstatic-only python manage.py collectstatic --noinput \
     && python manage.py compilemessages \
-    && install -d -o 1000 -g 0 -m 0775 /app/media
+    && install -d -o default -g 0 -m 0775 "$MEDIA_ROOT"
 
-USER 1000:0
+USER default
+EXPOSE 8000/tcp
+ENTRYPOINT ["ltj-entrypoint"]
 CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--access-logfile", "-", "ltj.wsgi:application"]

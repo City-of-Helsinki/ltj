@@ -9,8 +9,7 @@
 **/*.mo
 .env
 .env.*
-config.env
-production.env
+*.env
 local_settings.py
 htmlcov
 media

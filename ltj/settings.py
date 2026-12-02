@@ -135,6 +135,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django.contrib.gis",
+    "helsinki_health_endpoints",
     "social_django",
     "rest_framework",
     "rest_framework_gis",
@@ -158,6 +159,9 @@ MIDDLEWARE = [
     "django.middleware.locale.LocaleMiddleware",
     "axes.middleware.AxesMiddleware",
 ]
+
+if env.bool("SERVE_STATIC_FILES", default=False):
+    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
 
 ROOT_URLCONF = "ltj.urls"
 

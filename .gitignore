@@ -14,8 +14,7 @@ htmlcov/
 # environment file
 .venv/
 .env
-config.env
-production.env
+*.env
 
 # dev media directory
 media/

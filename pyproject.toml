@@ -6,6 +6,7 @@ dependencies = [
     "django>=5.2.17,<6.0",
     "django-axes",
     "django-environ",
+    "django-helsinki-health-endpoints",
     "django-helusers",
     "django-tinymce",
     "djangorestframework",
@@ -32,7 +33,7 @@ dev = [
     "pytest-cov",
     "pytest-django",
 ]
-prod = ["gunicorn==22.0.*"]
+prod = ["gunicorn==22.0.*", "whitenoise"]
 
 [tool.uv]
 package = false

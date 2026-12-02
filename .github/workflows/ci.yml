@@ -15,6 +15,10 @@ jobs:
       - name: Build and check the production image
         run: |
           docker build --target production -t ltj:ci .
-          docker run --rm -e SECRET_KEY=ci-only ltj:ci gunicorn --check-config ltj.wsgi:application
+          docker run --rm -e SECRET_KEY=ci-only ltj:ci sh -ec '
+            python manage.py check
+            gunicorn --check-config ltj.wsgi:application
+            test -r "$STATIC_ROOT/admin/css/base.css"
+          '
       - name: Build the VS Code devcontainer
         run: docker compose -f docker-compose.yml -f .devcontainer/docker-compose.yml build runserver

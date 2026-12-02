@@ -73,23 +73,29 @@ uv run --locked python manage.py compilemessages --ignore=.venv --ignore=.cache
 Use `uv add` or `uv add --dev` to change dependencies and commit both
 `pyproject.toml` and `uv.lock`.
 
-## Production image
+## Production image and Platta
 
 ```sh
 docker build --target production -t ltj .
-docker run --rm --env-file production.env ltj python manage.py migrate --noinput
-docker run --rm --env-file production.env -p 8000:8000 ltj
 ```
 
-The default image runs Gunicorn as a non-root user on port 8000. It uses
-`ltj.settings` and does not read `config.env`. Supply `DATABASE_URL` (using
-the `postgis://` scheme), `SECRET_KEY`, `ALLOWED_HOSTS`, and `SHARED_SECRET`
-if HMAC authentication is used, via your deployment environment. See
-`config.env.example` for setting names; do not use its example secrets in
-production. Run migrations once per deployment before starting the app
-replicas. `APPLY_MIGRATIONS=1` is available for single-container deployments.
+The production target uses Helsinki's Python 3.12 GDAL base and runs
+Gunicorn as the base image's non-root user on port 8000. The image does
+not read `config.env` or require a production env file. Supply
+`DATABASE_URL` (using the `postgis://` scheme), `SECRET_KEY`, `ALLOWED_HOSTS`,
+and `SHARED_SECRET` if HMAC authentication is used, through the deployment's
+environment and secrets. See `config.env.example` for setting names; do
+not use its example secrets in production.
 
-Static assets and translations are built into the image. Serve `/app/static`
-at `STATIC_URL` through your web server or publish it to static storage;
-Gunicorn does not serve these files. Persist uploaded files on a writable
-volume at `/app/media` (or at the configured `MEDIA_ROOT`).
+Run `python manage.py migrate --noinput` as a one-off deployment step
+using the production image before starting the app replicas.
+`APPLY_MIGRATIONS=1` is an alternative for a single-container deployment.
+
+Use `/healthz` for liveness and `/readiness` for readiness. Readiness
+returns HTTP 503 if the database is unavailable. Configure the probes
+with a host accepted by `ALLOWED_HOSTS`.
+
+Static assets and translations are built into the image. WhiteNoise
+serves the collected assets from `/srv/app/static` at `STATIC_URL`.
+Persist uploaded files on a writable volume mounted at `/srv/app/media`
+(or the configured `MEDIA_ROOT`); WhiteNoise does not serve uploads.
