@@ -1,5 +1,4 @@
 {
-  "python.defaultInterpreterPath": "../.venv/bin/python3",
   "git.autofetch": true,
   "git.autoStash": true,
   "git.fetchOnPull": true,

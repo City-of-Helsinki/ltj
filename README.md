@@ -1,91 +1,95 @@
-[![Build status](https://travis-ci.org/City-of-Helsinki/ltj.svg?branch=master)](https://travis-ci.org/City-of-Helsinki/ltj)
-[![codecov](https://codecov.io/gh/City-of-Helsinki/ltj/branch/master/graph/badge.svg)](https://codecov.io/gh/City-of-Helsinki/ltj)
-[![Requirements](https://requires.io/github/City-of-Helsinki/ltj/requirements.svg?branch=master)](https://requires.io/github/City-of-Helsinki/ltj/requirements/?branch=master)
-
 # City of Helsinki nature database and API (LTJ)
 
-LTJ is a backend service for storing and retrieving data about important
-natural sites and observations thereof. This information is structured
-along the form of a database developed in the City of Helsinki during several
-years. It is not particularly specific to Helsinki and should be usable
-elsewhere as well.
+LTJ stores and serves data about natural sites and observations. It provides
+a REST API, a Django admin interface, and HTML reports for the Helsinki map
+service (kartta.hel.fi).
 
-Data in LTJ is accessed throught its REST-like API. In addition there is a
-reasonably functional admnistration site implemented using Django admin.
-In case you are not familiar with Django admin, it is a simple forms based
-editor of Web 1.0 style.
+## Local development with Docker Compose
 
-LTJ also has support for displaying HTML-formatted reports for natural
-sites. These are designed for linking from the Helsinki map service
-(kartta.hel.fi).
- 
+With Docker and the Compose plugin installed, run:
 
-### Prerequisites
+```sh
+docker compose up --build
+```
 
-* Python 3.10
-* Django 4.2 LTS
-* PostgreSQL with PostGIS
-* gunicorn 21.2
+Compose starts PostGIS 17, runs the Django migrations once on startup, and
+starts the development server at <http://localhost:8000/admin/>. Source
+changes are picked up without rebuilding the image. Rebuild when `uv.lock`
+changes. To create an admin user or run tests:
 
+```sh
+docker compose exec runserver python manage.py createsuperuser
+docker compose exec runserver pytest
+```
 
-## Preferred usage with Visual Studio Code
+The local database uses the `postgis` volume. Use `APPLY_MIGRATIONS=0` when
+you want to manage migrations manually, for example when restoring a dump.
 
-Install Remote Containers support in Visual Studio Code with these instructions:
+**Upgrading an existing Compose setup:** the old configuration mounted the
+named volume at the wrong path, so your database may be in an anonymous
+volume. Before recreating the old database container, back it up:
 
-* https://code.visualstudio.com/docs/remote/remote-overview
-* https://code.visualstudio.com/docs/remote/containers
+```sh
+docker compose exec -T postgis pg_dump -U ltj -d ltj -Fc > ltj.backup
+```
 
-After that this should be easy, if all that magic works:
+Restore the dump into the new database before starting `runserver`. Do not
+remove the old volume until you have verified the restore.
 
-* Open the project folder in Visual Studio Code
-* It asks to reopen the folder in remote container
-* Accept
-* Wait a while for it to automatically build the environment for you 
+## VS Code devcontainer
 
-You are free to change the included VSCode settings locally for yourself but it is
-expected that you produce code which pass linters defined in the preferred settings.
+Install the [Dev Containers extension](https://code.visualstudio.com/docs/devcontainers/containers)
+and select **Dev Containers: Reopen in Container**. This uses the same
+Compose database and a separate `devcontainer` target with the existing
+shell and development tools. It creates `local_settings.py` from
+`local_settings.py.tpl_dev` if it does not already exist. The container
+does not launch Django automatically: use **Django: Migrate** and then
+**Django: Runserver** from the debug panel, or run the corresponding
+management commands in the terminal.
 
-In the debug panel you can run following with debugger enabled:
+## Local development without the app container
 
-* Django runserver in hot reload mode
-* Django shell
-* Django migrations
-* Generate new Django migrations for all Django apps
+Install [uv](https://docs.astral.sh/uv/) 0.13.8 or later, the GDAL and GEOS
+shared libraries, and GNU gettext. The project uses Python 3.12. Copy
+`config.env.example` to `config.env` and configure `DATABASE_URL` for your
+PostGIS database. If using the Compose database on the host, start it with
+`docker compose up -d --wait postgis` and find the published port with
+`docker compose port postgis 5432`.
 
-Happy hacking :)
+```sh
+uv sync --locked
+uv run --locked python manage.py migrate
+uv run --locked python manage.py runserver
+uv run --locked pytest
+uv run --locked pytest --cov . --cov-report html
+```
 
+To compile the translations locally:
 
-### Configuration
+```sh
+uv run --locked python manage.py compilemessages --ignore=.venv --ignore=.cache
+```
 
-LTJ uses `local_settings` settings module and environment variables for
-its configuration. Environmental variables are handled using
-`django-environ` -module.
+Use `uv add` or `uv add --dev` to change dependencies and commit both
+`pyproject.toml` and `uv.lock`.
 
-Configuration base for for `local_settings` can be found from file
-`local_settings.py.tpl_dev` file. VSCode remote container setup should copy
-this automatically as devault configuration file.
+## Production image
 
-For `django-environ` also `config.env` can be created in the root of the source
-(ie. same place as this README). Start by renaming `config.env.example` to
-`config.env`. The example file should contain every setting currently available
-and commonly used values thereof.
+```sh
+docker build --target production -t ltj .
+docker run --rm --env-file production.env ltj python manage.py migrate --noinput
+docker run --rm --env-file production.env -p 8000:8000 ltj
+```
 
+The default image runs Gunicorn as a non-root user on port 8000. It uses
+`ltj.settings` and does not read `config.env`. Supply `DATABASE_URL` (using
+the `postgis://` scheme), `SECRET_KEY`, `ALLOWED_HOSTS`, and `SHARED_SECRET`
+if HMAC authentication is used, via your deployment environment. See
+`config.env.example` for setting names; do not use its example secrets in
+production. Run migrations once per deployment before starting the app
+replicas. `APPLY_MIGRATIONS=1` is available for single-container deployments.
 
-### Tests
-
-Run tests
-
-    py.test
-
-Run tests with coverage report
-
-    py.test --cov-report html --cov .
-    
-Open htmlcov/index.html for the coverage report.
-
-
-### Translations
-
-To compile the Finnish translations run
-
-    python manage.py compilemessages
+Static assets and translations are built into the image. Serve `/app/static`
+at `STATIC_URL` through your web server or publish it to static storage;
+Gunicorn does not serve these files. Persist uploaded files on a writable
+volume at `/app/media` (or at the configured `MEDIA_ROOT`).

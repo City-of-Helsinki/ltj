@@ -1,0 +1,41 @@
+[project]
+name = "ltj"
+version = "0.0.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "django>=5.2.17,<6.0",
+    "django-axes",
+    "django-environ",
+    "django-helusers",
+    "django-tinymce",
+    "djangorestframework",
+    "djangorestframework-gis",
+    "psycopg2-binary",
+    "pymemcache",
+    "pyshp",
+    "pytz",
+    "requests>=2.34.0,<3.0.0",
+    "sentry-sdk",
+    "social-auth-app-django",
+    "tzdata",
+]
+
+[dependency-groups]
+dev = [
+    "black",
+    "coverage",
+    "factory-boy",
+    "flake8",
+    "freezegun",
+    "ipython",
+    "pytest",
+    "pytest-cov",
+    "pytest-django",
+]
+prod = ["gunicorn==22.0.*"]
+
+[tool.uv]
+package = false
+required-version = ">=0.13.8"
+# Keep the release-age cutoff the same on developer machines and in image builds.
+exclude-newer = "P7D"

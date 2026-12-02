@@ -27,7 +27,8 @@ from ..views import FeatureWFSView, SpeciesReportView, FeatureObservationsReport
 @override_settings(SHARED_SECRET="test-secret-key", ALLOWED_HOSTS=["localhost"])
 class TestFeatureReportHMACAuth(TestCase):
     def setUp(self):
-        activate("fi")
+        # These assertions use English report titles, even when Finnish catalogs are compiled.
+        self.client.defaults["HTTP_ACCEPT_LANGUAGE"] = "en"
         HMACGroupFactory(name="ltj_admin", permission_level=HMACGroup.ADMIN)
         HMACGroupFactory(name="ltj_virka_hki", permission_level=HMACGroup.OFFICE_HKI)
         HMACGroupFactory(name="ltj_virka", permission_level=HMACGroup.OFFICE)

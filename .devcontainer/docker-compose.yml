@@ -1,6 +1,12 @@
----
-version: '3'
 services:
   runserver:
-    command: /bin/sh -c "while sleep 1000; do :; done"
-
+    build:
+      target: devcontainer
+    command: ["sleep", "infinity"]
+    environment:
+      APPLY_MIGRATIONS: "0"
+      DJANGO_SETTINGS_MODULE: local_settings
+      GIT_AUTHOR_EMAIL:
+      GIT_AUTHOR_NAME:
+      GIT_COMMITTER_EMAIL:
+      GIT_COMMITTER_NAME:
