@@ -12,8 +12,9 @@ htmlcov/
 .cache
 
 # environment file
+.venv/
 .env
-config.env
+*.env
 
 # dev media directory
 media/

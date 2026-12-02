@@ -1,0 +1,17 @@
+.cache
+.coverage
+.coverage.*
+.git
+.pytest_cache
+.venv
+**/__pycache__
+**/*.pyc
+**/*.mo
+.env
+.env.*
+*.env
+local_settings.py
+htmlcov
+media
+static
+**/*.backup

@@ -5,6 +5,7 @@
     "docker-compose.yml"
   ],
   "service": "runserver",
+  "remoteUser": "bew",
   "workspaceFolder": "/home/bew/bew",
   "runServices": [
     "runserver",
@@ -13,8 +14,12 @@
   "shutdownAction": "stopCompose",
   "customizations": {
     "vscode": {
+      "settings": {
+        "python.defaultInterpreterPath": "/home/bew/.venv/bin/python"
+      },
       "extensions": [
         "ms-python.python",
+        "ms-python.debugpy",
         "donjayamanne.githistory",
         "eamodio.gitlens",
         "davidanson.vscode-markdownlint",
@@ -22,5 +27,5 @@
       ]
     }
   },
-  "postCreateCommand": "cp -n local_settings.py.tpl_dev local_settings.py"
+  "postCreateCommand": "test -e local_settings.py || cp local_settings.py.tpl_dev local_settings.py"
 }

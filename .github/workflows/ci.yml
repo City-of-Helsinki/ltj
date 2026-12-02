@@ -1,0 +1,24 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Run tests with PostGIS
+        run: docker compose run --build --rm -e MEDIA_ROOT=/tmp/ltj-media runserver pytest -p no:cacheprovider
+      - name: Build and check the production image
+        run: |
+          docker build --target production -t ltj:ci .
+          docker run --rm -e SECRET_KEY=ci-only ltj:ci sh -ec '
+            python manage.py check
+            gunicorn --check-config ltj.wsgi:application
+            test -r "$STATIC_ROOT/admin/css/base.css"
+          '
+      - name: Build the VS Code devcontainer
+        run: docker compose -f docker-compose.yml -f .devcontainer/docker-compose.yml build runserver
