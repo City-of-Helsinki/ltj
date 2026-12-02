@@ -82,7 +82,7 @@ class SpeciesAdmin(admin.ModelAdmin):
         return format_html(
             '<a target="_blank" href="{}">{}</a>',
             url,
-            _("Spesies report"),
+            _("Species report"),
         )
 
     report.allow_tags = True
